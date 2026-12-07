@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wave</title>
+    <link rel="stylesheet" href="/launcher-root-css">
+    <link rel="stylesheet" href="/launcher-font">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/root.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/slider.css') }}">
+</head>
+<body>
+    <div class="container">
+        <aside class="sidebar">
+            <nav class="sidebar-nav" id="sidebarNav"></nav>
+            <div class="sidebar-glow" id="sidebarGlow"></div>
+        </aside>
+        <main class="main-content">
+            <div class="track-list" id="trackList">
+                {% include 'slider.html' %}
+            </div>
+        </main>
+    </div>
+    <div class="player-bar">
+        <div class="player-track-info">
+            <span id="currentTrackTitle">Select a track</span>
+            <span id="currentTrackArtist"></span>
+        </div>
+        <div class="player-controls">
+            <button id="playBtn" class="play-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+            </button>
+            <button id="loopBtn" class="play-btn" title="Loop Off">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" opacity="0.4">
+                    <path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/>
+                </svg>
+            </button>
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <span id="currentTime">0:00</span>
+            <span id="totalTime">0:00</span>
+            <button id="pitchBtn" class="play-btn" title="Normal">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                </svg>
+            </button>
+        </div>
+        <div class="volume-control">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+            </svg>
+            <input type="range" id="volumeSlider" min="0" max="200" value="100">
+        </div>
+    </div>
+    <audio id="audioPlayer">
+        <source id="audioSource" src="">
+    </audio>
+    <script>
+        function updateRootCSS() {
+            fetch('/launcher-root-css')
+                .then(response => response.text())
+                .then(css => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(css, 'text/html');
+                    const styleTag = doc.querySelector('style');
+                    if (styleTag) {
+                        let rootStyle = document.getElementById('launcherRootStyle');
+                        if (!rootStyle) {
+                            rootStyle = document.createElement('style');
+                            rootStyle.id = 'launcherRootStyle';
+                            document.head.appendChild(rootStyle);
+                        }
+                        rootStyle.textContent = styleTag.textContent;
+                    } else {
+                        const cssRules = css.match(/:root\s*\{[^}]*\}/g);
+                        if (cssRules) {
+                            let rootStyle = document.getElementById('launcherRootStyle');
+                            if (!rootStyle) {
+                                rootStyle = document.createElement('style');
+                                rootStyle.id = 'launcherRootStyle';
+                                document.head.appendChild(rootStyle);
+                            }
+                            rootStyle.textContent = cssRules.join('\n');
+                        }
+                    }
+                })
+                .catch(error => console.error('Error updating root CSS:', error));
+        }
+        
+        setInterval(updateRootCSS, 2000);
+        updateRootCSS();
+    </script>
+    <script src="{{ url_for('static', filename='js/scripts.js') }}"></script>
+    <script src="/launcher-target-menu"></script>
+</body>
+</html>

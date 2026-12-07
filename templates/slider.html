@@ -1,0 +1,159 @@
+<div class="slider-outer" id="sliderContainer">
+    <div class="slider-main-area">
+        <div class="slider-panel-top"></div>
+        <div class="slider-panel-bottom">
+            <div class="slider-clip">
+                <div class="slider-wrapper" id="sliderWrapper">
+                    <!-- Slides will be loaded here dynamically -->
+                </div>
+            </div>
+            <button class="slider-arrow prev" id="prevSlide">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M15 18l-6-6 6-6"/>
+                </svg>
+            </button>
+            <button class="slider-arrow next" id="nextSlide">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18l6-6-6-6"/>
+                </svg>
+            </button>
+            <div class="slider-dots" id="sliderDots"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentSlide = 0;
+    let sliderData = [];
+    let autoSlideInterval;
+
+    async function loadSlider() {
+        try {
+            const response = await fetch('/api/slider');
+            sliderData = await response.json();
+            
+            if (sliderData && sliderData.length > 0) {
+                renderSlider();
+                startAutoSlide();
+            } else {
+                document.getElementById('sliderContainer').innerHTML = '<div style="display: flex; justify-content: center; align-items: center; height: 100%; color: #666;">No slider data available</div>';
+            }
+        } catch (error) {
+            console.error('Error loading slider:', error);
+        }
+    }
+
+    function renderSlider() {
+        const wrapper = document.getElementById('sliderWrapper');
+        const dots = document.getElementById('sliderDots');
+        
+        wrapper.innerHTML = '';
+        dots.innerHTML = '';
+        
+        sliderData.forEach((artist, index) => {
+            const slide = document.createElement('div');
+            slide.className = 'slide';
+            slide.dataset.artistPath = artist.path;
+            slide.dataset.artistName = artist.name;
+            slide.addEventListener('click', () => selectArtistFromSlider(artist));
+            
+            const bgEffect = document.createElement('div');
+            bgEffect.className = 'slide-bg-effect';
+            slide.appendChild(bgEffect);
+            
+            const content = document.createElement('div');
+            content.className = 'slide-content';
+            
+            if (artist.headline) {
+                const headline = document.createElement('div');
+                headline.className = 'slide-headline';
+                headline.textContent = artist.headline;
+                content.appendChild(headline);
+            }
+            
+            if (artist.bottomline) {
+                const bottomline = document.createElement('div');
+                bottomline.className = 'slide-bottomline';
+                bottomline.textContent = artist.bottomline;
+                content.appendChild(bottomline);
+            }
+            
+            slide.appendChild(content);
+            
+            if (artist.slider_image) {
+                const img = document.createElement('img');
+                img.className = 'slide-image';
+                img.src = `/api/artist_image/${artist.path}/${artist.slider_image}`;
+                img.alt = artist.name;
+                slide.appendChild(img);
+            }
+            
+            wrapper.appendChild(slide);
+            
+            const dot = document.createElement('div');
+            dot.className = 'dot' + (index === 0 ? ' active' : '');
+            dot.onclick = () => goToSlide(index);
+            dots.appendChild(dot);
+        });
+        
+        updateSlidePosition();
+    }
+    
+    function selectArtistFromSlider(artist) {
+        const artistData = structure.find(item => item.path === artist.path);
+        if (artistData) {
+            loadArtistTracks(artistData);
+            hideSlider();
+            
+            const artistToggle = document.querySelector(`.nav-toggle[data-artist-path="${artist.path}"]`);
+            if (artistToggle) {
+                artistToggle.classList.add('active');
+                const children = artistToggle.parentElement.querySelector('.nav-children');
+                if (children) {
+                    children.classList.add('open');
+                }
+            }
+        }
+    }
+
+    function updateSlidePosition() {
+        const wrapper = document.getElementById('sliderWrapper');
+        wrapper.style.transform = `translateX(-${currentSlide * 100}%)`;
+        
+        document.querySelectorAll('.dot').forEach((dot, index) => {
+            dot.className = 'dot' + (index === currentSlide ? ' active' : '');
+        });
+    }
+
+    function goToSlide(index) {
+        currentSlide = index;
+        updateSlidePosition();
+        resetAutoSlide();
+    }
+
+    function nextSlide() {
+        currentSlide = (currentSlide + 1) % sliderData.length;
+        updateSlidePosition();
+        resetAutoSlide();
+    }
+
+    function prevSlide() {
+        currentSlide = (currentSlide - 1 + sliderData.length) % sliderData.length;
+        updateSlidePosition();
+        resetAutoSlide();
+    }
+
+    function startAutoSlide() {
+        autoSlideInterval = setInterval(nextSlide, 5000);
+    }
+
+    function resetAutoSlide() {
+        clearInterval(autoSlideInterval);
+        startAutoSlide();
+    }
+
+    document.getElementById('prevSlide').addEventListener('click', prevSlide);
+    document.getElementById('nextSlide').addEventListener('click', nextSlide);
+
+    loadSlider();
+</script>
